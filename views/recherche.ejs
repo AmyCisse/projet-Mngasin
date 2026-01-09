@@ -1,0 +1,16 @@
+<h2>Recherche</h2>
+
+<form>
+<input name="min" placeholder="Prix min">
+<input name="max" placeholder="Prix max">
+<select name="categorie">
+<option value="">Toutes</option>
+<option>Fourniture</option>
+<option>Accessoire</option>
+<option>Électronique</option>
+</select>
+<label><input type="checkbox" name="stock"> En stock</label>
+<button>Rechercher</button>
+</form>
+
+<p><%= produits.length %> résultat(s)</p>

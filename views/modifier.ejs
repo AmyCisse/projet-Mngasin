@@ -1,0 +1,13 @@
+<h2>Modifier produit #<%= produit.id %></h2>
+
+<% if (erreur) { %>
+<p style="color:red"><%= erreur %></p>
+<% } %>
+
+<form method="POST" action="/produits/<%= produit.id %>/modifier">
+<input name="nom" value="<%= produit.nom %>"><br>
+<input name="prix" type="number" value="<%= produit.prix %>"><br>
+<input name="quantite" type="number" value="<%= produit.quantite %>"><br>
+<input name="categorie" value="<%= produit.categorie %>"><br>
+<button>Modifier</button>
+</form>

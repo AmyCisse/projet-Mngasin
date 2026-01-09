@@ -1,0 +1,29 @@
+<h2>Liste des produits</h2>
+<a href="/ajouter">➕ Ajouter</a>
+
+<table border="1">
+<tr>
+<th>ID</th><th>Nom</th><th>Prix</th><th>Qté</th><th>Cat</th><th>Actions</th>
+</tr>
+
+
+<% produits.forEach(p => { %>
+<tr>
+<td><%= p.id %></td>
+<td><%= p.nom %></td>
+<td><%= p.prix %> FCFA</td>
+<td style="color:<%= p.quantite === 0 ? 'red' : 'black' %>">
+    <%= p.quantite %>
+</td>
+<td><%= p.categorie %></td>
+<td>
+<a href="/modifier/<%= p.id %>">✏️</a>
+<% if (p.quantite === 0) { %>
+<form method="POST" action="/produits/<%= p.id %>/supprimer">
+<button>🗑️</button>
+</form>
+<% } %>
+</td>
+</tr>
+<% }) %>
+</table>

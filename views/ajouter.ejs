@@ -1,0 +1,20 @@
+<h2>Ajouter un produit</h2>
+
+<% if (erreur) { %>
+<p style="color:red"><%= erreur %></p>
+<% } %>
+
+<form method="POST" action="/produits">
+<input name="nom" placeholder="Nom" value="<%= valeurs.nom || '' %>"><br>
+<input name="prix" type="number"><br>
+<input name="quantite" type="number"><br>
+
+<select name="categorie">
+<option>Fourniture</option>
+<option>Accessoire</option>
+<option>Électronique</option>
+<option>Autre</option>
+</select><br>
+
+<button>Ajouter</button>
+</form>
