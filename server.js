@@ -1,168 +1,162 @@
-const express = require("express");
-const mysql = require("mysql2");
+const express = require('express');
+const mysql = require('mysql2');
 
 const app = express();
-app.use(express.json());
 
-const connection = mysql.createConnection({
-    host: "localhost",
-    user: "root",
-    password: "",
-    database : "magasin_db",
-    port: 3306
+// CONFIGURATION EXPRESS
+app.use(express.urlencoded({ extended: true }));
+app.set('view engine', 'ejs');
+app.set('views', 'views');
+
+// CONNEXION MYSQL
+const db = mysql.createConnection({
+    host: 'localhost',
+    user: 'root',
+    password: '',
+    database: 'magasin_db'
 });
 
-
-    connection.connect((err) => {
-        if (err) throw err;
-        console.log(" Connecté à la base magasin_db");
-
-   
-
-        app.post("/produits", (req, res) => {
-            const { nom, prix, quantite, categorie } = req.body;
-
-        
-            if (!nom || !prix || quantite === undefined || !categorie) {
-                return res.status(400).json({ message: "Tous les champs sont obligatoires." });
-            }
-            if (prix <= 0) {
-                return res.status(400).json({ message: "Le prix doit être supérieur à 0." });
-            }
-            if (quantite < 0) {
-                return res.status(400).json({ message: "La quantité ne peut pas être négative." });
-            }
-
-            connection.query(
-                "INSERT INTO produits (nom, prix, quantite, categorie) VALUES (?, ?, ?, ?)",
-                [nom, prix, quantite, categorie],
-                (err) => {
-                    if (err) return res.status(500).json({ message: "Erreur serveur." });
-                    res.status(201).json({ message: "Produit ajouté avec succès !" });
-                }
-            );
-        });
-        app.get("/", (req, res) => {
-    res.send("Bienvenue sur mon API magasin !");
+db.connect(err => {
+    if (err) {
+        console.error("Erreur connexion MySQL");
+    } else {
+        console.log("Connexion MySQL réussie");
+    }
 });
 
+// PAGE D’ACCUEIL → redirection vers /produits
+app.get('/', (req, res) => {
+    res.redirect('/produits');
+});
 
-        app.get("/produits", (req, res) => {
-            connection.query("SELECT * FROM produits", (err, result) => {
-                if (err) return res.status(500).json({ message: "Erreur serveur." });
-                res.json(result);
-            });
+// LISTE DES PRODUITS (avec recherche simple)
+app.get('/produits', (req, res) => {
+    const recherche = req.query.recherche || '';
+    const sql = "SELECT * FROM produits WHERE nom LIKE ? ORDER BY id DESC";
+
+    db.query(sql, [`%${recherche}%`], (err, produits) => {
+        if (err) return res.send("Erreur récupération produits");
+
+        // Convertir prix et quantité en nombre pour éviter erreurs
+        produits = produits.map(p => ({
+            ...p,
+            prix: Number(p.prix),
+            quantite: Number(p.quantite)
+        }));
+
+        res.render('index', { produits, recherche });
+    });
+});
+
+// FORMULAIRE AJOUT
+app.get('/ajouter', (req, res) => {
+    res.render('ajouter', { erreur: null, valeurs: {} });
+});
+
+// AJOUT PRODUIT
+app.post('/produits', (req, res) => {
+    const { nom, prix, quantite, categorie } = req.body;
+
+    // Validation
+    if (!nom || !prix || quantite === undefined || !categorie) {
+        return res.render('ajouter', {
+            erreur: "Tous les champs sont obligatoires",
+            valeurs: req.body
         });
+    }
 
-        app.get("/produits/:id", (req, res) => {
-            const id = req.params.id;
-
-            connection.query("SELECT * FROM produits WHERE id=?", [id], (err, result) => {
-                if (err) return res.status(500).json({ message: "Erreur serveur." });
-
-                if (result.length === 0) {
-                    return res.status(404).json({ message: "Produit non trouvé." });
-                }
-
-                res.json(result[0]);
-            });
+    if (Number(prix) <= 0) {
+        return res.render('ajouter', {
+            erreur: "Le prix doit être supérieur à 0",
+            valeurs: req.body
         });
+    }
 
-        app.get("/produits/recherche", (req, res) => {
-            let sql = "SELECT * FROM produits WHERE 1=1";
-            let params = [];
-
-            if (req.query.categorie) {
-                sql += " AND categorie=?";
-                params.push(req.query.categorie);
-            }
-
-            if (req.query.prix_min) {
-                sql += " AND prix >= ?";
-                params.push(req.query.prix_min);
-            }
-
-            if (req.query.prix_max) {
-                sql += " AND prix <= ?";
-                params.push(req.query.prix_max);
-            }
-
-            if (req.query.en_stock === "true") {
-                sql += " AND quantite > 0";
-            }
-
-            connection.query(sql, params, (err, result) => {
-                if (err) return res.status(500).json({ message: "Erreur serveur." });
-                res.json(result);
-            });
+    if (Number(quantite) < 0) {
+        return res.render('ajouter', {
+            erreur: "La quantité ne peut pas être négative",
+            valeurs: req.body
         });
+    }
 
-        app.put("/produits/:id", (req, res) => {
-            const id = req.params.id;
-            const { nom, prix, quantite, categorie } = req.body;
+    const sql = "INSERT INTO produits (nom, prix, quantite, categorie) VALUES (?, ?, ?, ?)";
+    db.query(sql, [nom, prix, quantite, categorie], (err, result) => {
+        if (err) return res.send("Erreur lors de l'ajout");
 
-            if (!nom || !prix || quantite === undefined || !categorie) {
-                return res.status(400).json({ message: "Tous les champs sont obligatoires." });
-            }
+        res.send(`
+            <p style="color:green;">Produit ajouté avec succès. ID = ${result.insertId}</p>
+            <a href="/produits">Retour à la liste</a>
+        `);
+    });
+});
 
-            connection.query(
-                "UPDATE produits SET nom=?, prix=?, quantite=?, categorie=? WHERE id=?",
-                [nom, prix, quantite, categorie, id],
-                (err, result) => {
-                    if (err) return res.status(500).json({ message: "Erreur serveur." });
+// FORMULAIRE MODIFICATION
+app.get('/modifier/:id', (req, res) => {
+    const id = req.params.id;
 
-                    if (result.affectedRows === 0) {
-                        return res.status(404).json({ message: "Produit non trouvé." });
-                    }
+    db.query("SELECT * FROM produits WHERE id = ?", [id], (err, result) => {
+        if (err) return res.send("Erreur récupération produit");
+        if (result.length === 0) return res.status(404).send("Produit non trouvé");
 
-                    res.json({ message: "Produit modifié avec succès." });
-                }
-            );
-        });
+        const produit = {
+            ...result[0],
+            prix: Number(result[0].prix),
+            quantite: Number(result[0].quantite)
+        };
 
-        app.delete("/produits/:id", (req, res) => {
-            const id = req.params.id;
+        res.render('modifier', { produit, erreur: null });
+    });
+});
 
-            connection.query("SELECT quantite FROM produits WHERE id=?", [id], (err, result) => {
-                if (err) return res.status(500).json({ message: "Erreur serveur." });
+// MODIFIER PRODUIT
+app.post('/produits/:id/modifier', (req, res) => {
+    const { nom, prix, quantite, categorie } = req.body;
+    const id = req.params.id;
 
-                if (result.length === 0) {
-                    return res.status(404).json({ message: "Produit non trouvé." });
-                }
+    if (!nom || !prix || quantite === undefined || !categorie) {
+        return res.send("Tous les champs sont obligatoires");
+    }
 
-                if (result[0].quantite > 0) {
-                    return res.status(400).json({ message: "Impossible de supprimer : quantité > 0." });
-                }
+    if (Number(prix) <= 0) return res.send("Le prix doit être supérieur à 0");
+    if (Number(quantite) < 0) return res.send("La quantité ne peut pas être négative");
 
-                connection.query("DELETE FROM produits WHERE id=?", [id], (err) => {
-                    if (err) return res.status(500).json({ message: "Erreur serveur." });
-                    res.json({ message: "Produit supprimé avec succès." });
-                });
-            });
-        });
+    const sql = "UPDATE produits SET nom = ?, prix = ?, quantite = ?, categorie = ? WHERE id = ?";
+    db.query(sql, [nom, prix, quantite, categorie, id], (err) => {
+        if (err) return res.send("Erreur modification");
+        res.redirect('/produits');
+    });
+});
 
-        app.get("/statistiques", (req, res) => {
-            const statsQuery = `
-                SELECT 
-                    COUNT(*) AS total_produits,
-                    SUM(quantite) AS total_articles_en_stock,
-                    SUM(prix * quantite) AS valeur_stock_fcfa,
-                    AVG(prix) AS prix_moyen_fcfa,
-                    SUM(CASE WHEN quantite = 0 THEN 1 ELSE 0 END) AS produits_rupture_stock
-                FROM produits
-            `;
+// SUPPRIMER PRODUIT
+app.post('/produits/:id/supprimer', (req, res) => {
+    const id = req.params.id;
 
-            connection.query(statsQuery, (err, result) => {
-                if (err) return res.status(500).json({ message: "Erreur serveur." });
+    db.query("SELECT quantite FROM produits WHERE id = ?", [id], (err, result) => {
+        if (err) return res.send("Erreur vérification stock");
+        if (result.length === 0) return res.status(404).send("Produit non trouvé");
 
-                result[0].prix_moyen_fcfa = Math.round(result[0].prix_moyen_fcfa);
+        const quantite = Number(result[0].quantite);
 
-                res.json(result[0]);
-            });
-        });
+        if (quantite > 0) {
+            return res.send(`
+                <p style="color:red;">Impossible de supprimer : le produit est encore en stock (${quantite} unités)</p>
+                <a href="/produits">Retour à la liste</a>
+            `);
+        }
 
-        const port = 3000;
-        app.listen(port, () => {
-            console.log(` Serveur démarré sur http://localhost:${port}`);
+        db.query("DELETE FROM produits WHERE id = ?", [id], (err) => {
+            if (err) return res.send("Erreur suppression");
+            res.redirect('/produits');
         });
     });
+});
+
+// PAGE 404
+app.use((req, res) => {
+    res.status(404).send("Page non trouvée");
+});
+
+// LANCEMENT SERVEUR
+app.listen(3000, () => {
+    console.log("Serveur lancé sur http://localhost:3000");
+});

@@ -1,13 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Modifier produit</title>
+</head>
+<body>
+
+<nav>
+    <a href="/produits">Accueil</a>
+    <a href="/ajouter">Ajouter</a>
+</nav>
+
 <h2>Modifier produit #<%= produit.id %></h2>
 
-<% if (erreur) { %>
-<p style="color:red"><%= erreur %></p>
+<% if(erreur){ %>
+    <p style="color:red"><%= erreur %></p>
 <% } %>
 
 <form method="POST" action="/produits/<%= produit.id %>/modifier">
-<input name="nom" value="<%= produit.nom %>"><br>
-<input name="prix" type="number" value="<%= produit.prix %>"><br>
-<input name="quantite" type="number" value="<%= produit.quantite %>"><br>
-<input name="categorie" value="<%= produit.categorie %>"><br>
-<button>Modifier</button>
+    <input name="nom" value="<%= produit.nom %>"><br>
+    <input name="prix" type="number" value="<%= produit.prix %>"><br>
+    <input name="quantite" type="number" value="<%= produit.quantite %>"><br>
+    <select name="categorie">
+        <option value="Fourniture" <%= produit.categorie === 'Fourniture' ? 'selected' : '' %>>Fourniture</option>
+        <option value="Accessoire" <%= produit.categorie === 'Accessoire' ? 'selected' : '' %>>Accessoire</option>
+        <option value="Électronique" <%= produit.categorie === 'Électronique' ? 'selected' : '' %>>Électronique</option>
+        <option value="Autre" <%= produit.categorie === 'Autre' ? 'selected' : '' %>>Autre</option>
+    </select><br>
+    <button>Modifier</button>
 </form>
+
+</body>
+</html>

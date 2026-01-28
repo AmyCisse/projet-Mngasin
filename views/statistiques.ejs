@@ -1,9 +1,9 @@
-<h2>Statistiques</h2>
-
+<%- nav %>
+<h2>Statistiques du stock</h2>
 <ul>
-<li>Total produits : <%= stats.total %></li>
-<li>Total stock : <%= stats.stock %></li>
-<li>Valeur stock : <%= stats.valeur %> FCFA</li>
-<li>Prix moyen : <%= stats.moyenne %> FCFA</li>
-<li>Rupture : <%= stats.rupture %></li>
+<li>Total produits : <%= stats.total_produits %></li>
+<li>Total articles en stock : <%= stats.total_articles_en_stock %></li>
+<li>Valeur stock : <%= stats.valeur_stock_fcfa %> FCFA</li>
+<li>Prix moyen : <%= stats.prix_moyen_fcfa %> FCFA</li>
+<li>Produits en rupture : <%= stats.produits_rupture_stock %></li>
 </ul>
